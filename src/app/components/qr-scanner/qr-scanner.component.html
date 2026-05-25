@@ -1,0 +1,160 @@
+<!-- QR Scanner Component Template -->
+<div class="qr-scanner-container">
+  <!-- Main scanning area -->
+  <div class="scanner-wrapper">
+    <!-- Video feed -->
+    <video
+      #videoElement
+      class="video-feed"
+      playsinline
+      muted
+      [class.hidden]="!isScanning"
+    ></video>
+
+    <!-- Canvas overlay for processing and visualization -->
+    <canvas
+      #canvasElement
+      class="scanner-canvas"
+      [class.visible]="debugMode || (isScanning && hasPermission === true)"
+    ></canvas>
+
+    <!-- Loading indicator -->
+    <div class="loading-indicator" *ngIf="isScanning && hasPermission === true">
+      <div class="spinner"></div>
+      <p>Scanning for QR codes...</p>
+    </div>
+
+    <!-- Permission request overlay -->
+    <div class="permission-overlay" *ngIf="hasPermission === false">
+      <div class="permission-content">
+        <h2>Camera Permission Required</h2>
+        <p>{{ errorMessage || 'Please allow camera access to scan QR codes' }}</p>
+        <button (click)="requestPermission()" class="btn btn-primary">
+          Try Again
+        </button>
+      </div>
+    </div>
+
+    <!-- Initial state overlay -->
+    <div class="initial-overlay" *ngIf="!isScanning && hasPermission === null">
+      <div class="initial-content">
+        <div class="qr-icon">
+          <svg
+            width="80"
+            height="80"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="4" height="4"></rect>
+          </svg>
+        </div>
+        <h1>QR Code Scanner</h1>
+        <p>Tap to start scanning for QR codes</p>
+        <button (click)="startScanning()" class="btn btn-primary btn-large">
+          Start Scanner
+        </button>
+      </div>
+    </div>
+
+    <!-- Error overlay -->
+    <div class="error-overlay" *ngIf="errorMessage && hasPermission !== true">
+      <div class="error-content">
+        <h2>Error</h2>
+        <p>{{ errorMessage }}</p>
+        <button (click)="startScanning()" class="btn btn-secondary">
+          Retry
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Control panel -->
+  <div class="control-panel" *ngIf="isScanning">
+    <!-- Stop button -->
+    <button (click)="stopScanning()" class="btn btn-danger">
+      Stop Scanning
+    </button>
+
+    <!-- Debug toggle -->
+    <button (click)="toggleDebugMode()" [class.active]="debugMode" class="btn btn-secondary">
+      {{ debugMode ? 'Hide' : 'Show' }} Debug
+    </button>
+
+    <!-- Clear detections -->
+    <button
+      (click)="clearDetections()"
+      *ngIf="detectedCodes.length > 0"
+      class="btn btn-secondary"
+    >
+      Clear
+    </button>
+  </div>
+
+  <!-- Detections display -->
+  <div class="detections-panel" *ngIf="detectedCodes.length > 0">
+    <div class="detections-header">
+      <h3>Detected QR Codes ({{ detectedCodes.length }})</h3>
+    </div>
+
+    <div class="detections-list">
+      <div *ngFor="let code of detectedCodes; let i = index" class="detection-item">
+        <div class="detection-info">
+          <span class="detection-number">#{{ i + 1 }}</span>
+          <span class="detection-time">{{ formatTime(code.timestamp) }}</span>
+        </div>
+        <div class="detection-data">
+          <code>{{ code.data }}</code>
+        </div>
+        <div class="detection-meta">
+          <span class="meta-item">v{{ code.version }}</span>
+          <span class="meta-item">EC: {{ getECLabel(code.errorCorrectionLevel) }}</span>
+        </div>
+        <button
+          (click)="copyToClipboard(code.data)"
+          class="btn btn-small btn-copy"
+          title="Copy to clipboard"
+        >
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance metrics panel -->
+  <div class="metrics-panel" *ngIf="debugMode && performanceMetrics">
+    <div class="metrics-header">
+      <h3>Performance Metrics</h3>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric">
+        <label>FPS</label>
+        <span>{{ performanceMetrics.fps | number: '1.1-1' }}</span>
+      </div>
+      <div class="metric">
+        <label>Frame Time</label>
+        <span>{{ performanceMetrics.frameTime | number: '1.1-2' }}ms</span>
+      </div>
+      <div class="metric">
+        <label>CPU Load</label>
+        <span>{{ performanceMetrics.cpuLoad | number: '1.1-1' }}%</span>
+      </div>
+      <div class="metric">
+        <label>Detection</label>
+        <span>{{ performanceMetrics.detectionTime | number: '1.1-2' }}ms</span>
+      </div>
+      <div class="metric">
+        <label>Decoding</label>
+        <span>{{ performanceMetrics.decodingTime | number: '1.1-2' }}ms</span>
+      </div>
+      <div class="metric">
+        <label>Total</label>
+        <span>{{ performanceMetrics.totalProcessingTime | number: '1.1-2' }}ms</span>
+      </div>
+    </div>
+  </div>
+</div>
